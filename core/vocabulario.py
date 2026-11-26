@@ -19,6 +19,8 @@ class Campo:
 class Boton:
     """Nombres accesibles de botones/enlaces que se repiten."""
     CANCELAR = "Cancelar"
+    DAR_POR_RESUELTA = "Dar por resuelta"   # Aqui bien??    #####
+    RESPONDER = "Responder"                                  ####
     ELIMINAR = "Eliminar"
     DESCARGAR_JSON = "Descargar JSON"
     FINALIZAR_COMPRA = "Finalizar compra"

@@ -7,6 +7,7 @@ from pages.shared.cuenta.datos import DatosSeccion
 from pages.shared.cuenta.devoluciones import DevolucionesSeccion
 from pages.shared.cuenta.direcciones import DireccionesSeccion
 from pages.shared.cuenta.pedidos import PedidosSeccion
+from pages.shared.cuenta.soporte import SoporteSeccion
 
 
 class MiCuentaPage(BasePage):
@@ -18,6 +19,8 @@ class MiCuentaPage(BasePage):
         app.mi_cuenta.pedidos        -> Mis pedidos
         app.mi_cuenta.direcciones    -> Direcciones
         app.mi_cuenta.devoluciones   -> Devoluciones (cliente y superadmin)
+        app.mi_cuenta.soporte        -> Soporte (cliente)
+        app.mi_cuenta.tickets        -> Tickets (superadmin)
         app.mi_cuenta.chat           -> Chat con la tienda
     """
 
@@ -27,6 +30,7 @@ class MiCuentaPage(BasePage):
         self.pedidos = PedidosSeccion(page)
         self.direcciones = DireccionesSeccion(page)
         self.devoluciones = DevolucionesSeccion(page)
+        self.soporte = SoporteSeccion(page)
         self.chat = ChatDialogo(page)
 
     def recorrer_panel(self) -> None:
