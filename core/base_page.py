@@ -3,9 +3,9 @@ import os
 import re
 import subprocess
 import sys
+
 from pathlib import Path
 from typing import Optional, Union
-
 from playwright.sync_api import Page, Locator, expect
 
 from core import config
@@ -143,7 +143,6 @@ class BasePage:
             subprocess.run(["open", str(ruta)], check=True)
         else:
             subprocess.run(["xdg-open", str(ruta)], check=True)
-
 
 
     def debugger(self):
