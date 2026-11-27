@@ -11,8 +11,18 @@ class TestSoportePage:
 
     def test_consulta(self, app: Aplicacion):
         # usuario crea una nueva consulta, super admin responde, usuario ve respuesta y dar por resuelta
-        abrir_mi_cuenta(app)
+        abrir_mi_cuenta(app)   # porque no lleva app.?? Es un flow
         app.mi_cuenta.soporte.abrir()
-        app.mi_cuenta.soporte.abrir_primer_pedido()
+        # app.mi_cuenta.soporte.describir()
+        app.mi_cuenta.soporte.crear_consulta("Nueva framework", "Aprendiendo donde estan las cosas en la nueva framework")
+        consulta = app.mi_cuenta.soporte.abrir_primera_consulta()
         app.page.wait_for_timeout(2000)
+
+        admin = app.nueva_sesion()
+        abrir_administracion(admin)
+        # abriendo Tickets para contestar
+        tickets = admin.mi_cuenta.tickets
+        tickets.abrir()
+        tickets.debe_ver_vista_superadmin()
+
 

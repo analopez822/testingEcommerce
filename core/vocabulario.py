@@ -14,19 +14,22 @@ class Campo:
     TELEFONO = "input[name='phone']"
     MOTIVO = "textarea[name='reason']"          # baja de cuenta y devolucion de pedido
     CODIGO_OTP = "input[autocomplete='one-time-code']"
+    ASUNTO = "input[name='subject']"            # nueva consulta
+    CUENTANOS = "textarea[name='body']"
 
 
 class Boton:
     """Nombres accesibles de botones/enlaces que se repiten."""
     CANCELAR = "Cancelar"
-    DAR_POR_RESUELTA = "Dar por resuelta"   # Aqui bien??    #####
-    RESPONDER = "Responder"                                  ####
+    DAR_POR_RESUELTA = "Dar por resuelta"      #####  Soporte?
+    RESPONDER = "Responder"                    ####
     ELIMINAR = "Eliminar"
     DESCARGAR_JSON = "Descargar JSON"
     FINALIZAR_COMPRA = "Finalizar compra"
     PAGAR_CON_TARJETA = "Tarjeta, Apple Pay o Google Pay"
     CREAR_CUENTA = "Crear cuenta"
     VOLVER_A_INICIAR_SESION = "Volver a iniciar sesión"
+    NUEVA_CONSULTA = "Nueva consulta"
 
 
 class Mensaje:
@@ -46,6 +49,7 @@ class Panel:
     JUEGA_Y_GANA = "Juega y gana"
     SEGURIDAD = "Seguridad"
     SOPORTE = "Soporte"
+    TICKETS =  "Tickets"
 
     # orden en el que aparecen en pantalla, sin Chat (que tiene su propio componente)
     CUENTA_CLIENTE = (MIS_DATOS, MIS_PEDIDOS, DIRECCIONES, METODOS_PAGO, DEVOLUCIONES,

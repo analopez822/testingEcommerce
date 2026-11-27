@@ -8,6 +8,7 @@ from pages.shared.cuenta.devoluciones import DevolucionesSeccion
 from pages.shared.cuenta.direcciones import DireccionesSeccion
 from pages.shared.cuenta.pedidos import PedidosSeccion
 from pages.shared.cuenta.soporte import SoporteSeccion
+from pages.shared.cuenta.tickets import TicketsSeccion
 
 
 class MiCuentaPage(BasePage):
@@ -31,7 +32,9 @@ class MiCuentaPage(BasePage):
         self.direcciones = DireccionesSeccion(page)
         self.devoluciones = DevolucionesSeccion(page)
         self.soporte = SoporteSeccion(page)
+        self.tickets = TicketsSeccion(page)
         self.chat = ChatDialogo(page)
+
 
     def recorrer_panel(self) -> None:
         """Pulsa uno a uno los enlaces del panel izquierdo del cliente."""
