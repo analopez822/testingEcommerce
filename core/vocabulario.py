@@ -21,6 +21,7 @@ class Campo:
 
 class Boton:
     """Nombres accesibles de botones/enlaces que se repiten."""
+    ENVIAR_RESPUESTA = "Responder al cliente"
     CANCELAR = "Cancelar"
     DAR_POR_RESUELTA = "Dar por resuelta"      #####  Soporte?
     RESPONDER = "Responder"                    ####

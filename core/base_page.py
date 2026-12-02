@@ -48,7 +48,7 @@ class BasePage:
     def buscar_por_rol(self, rol: str, name: str = None, exact: bool = None) -> Locator:
         return self.page.get_by_role(rol, name=name, exact=exact)
 
-    def debe_ver(self, texto: str, primero: bool = False) -> None:
+    def debe_ver(self, texto: str, primero: bool = True) -> None:
         """Comprueba que un texto (toast, dialogo, titulo...) es visible. `primero=True` si el texto sale varias veces."""
         locator = self.buscar_por_texto(texto)
         expect(locator.first if primero else locator).to_be_visible()
