@@ -252,3 +252,42 @@ class AgGrid:
         self.page.get_by_role("row", name=nombre_fila).get_by_label("Acciones").click()
         self.page.get_by_role("menuitem", name=accion).click()
 
+
+    def iterar_table_con_boton_siguiente(self, ticket_id: str):
+        viewport = self.page.locator(".ag-grid-viewport")  # toda la tabla, incluyendo header
+        target_cell = self.page.locator(
+            '.ag-grid-scrolling-rows [role="gridcell"][col-id="number"]', has_text=ticket_id)
+        next_page_btn = self.page.locator('[data-ref="btNext"]')
+
+        # Ensure the grid has loaded at least one row before starting
+        self.page.locator('.ag-grid-scrolling-rows [role="row"]').first.wait_for()
+        previous_scroll_top = -1  # creates a starting marker used to detect when the scrollbar hits the very bottom of the table.
+
+        while True:
+            # Check if the target row is currently rendered in the DOM
+            if target_cell.count() > 0:
+                target_cell.first.scroll_into_view_if_needed()
+                target_cell.first.click()
+                break  # break exits only the current loop, while return exits the entire function immediately.
+                # Playwright locator methods: .count() returns an integer showing how many elements match a locator,
+                # while .all() returns a Python list containing individual Locator objects
+
+            # Check if we have reached the very bottom of the current 20-row page
+            current_scroll_top = viewport.evaluate("el => el.scrollTop")
+            if current_scroll_top == previous_scroll_top:
+
+                # Check if AG Grid has NOT added the 'ag-disabled' class to the Next button (last screen)
+                btn_classes = next_page_btn.get_attribute("class") or ""
+                if "ag-disabled" not in btn_classes:
+                    next_page_btn.click()
+                    self.page.wait_for_timeout(300)  # Wait for the new 20 rows to load
+                    previous_scroll_top = -1  # Reset scroll tracker for the new page
+                    continue  # Restart the loop to scan the new page from the top
+
+                # If 'ag-disabled' IS present, we are on the final page
+                raise ValueError(f"Row with number '{ticket_id}' was not found in any page of the table.")
+            previous_scroll_top = current_scroll_top
+
+            # Scroll down by 80% of the viewport's visible height
+            viewport.evaluate("el => el.scrollTop += el.clientHeight * 0.8")
+            self.page.wait_for_timeout(150)  # pause to let AG Grid render the newly exposed rows

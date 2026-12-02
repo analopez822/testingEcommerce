@@ -2,7 +2,7 @@ from playwright.sync_api import Page
 
 from core.base_page import BasePage
 from core.vocabulario import Boton, Campo, Panel
-from components.ag_grid import AgGrid
+from components.ag_grid import *
 
 
 
@@ -21,3 +21,4 @@ class TicketsSeccion(BasePage):
     def abrir(self) -> None:
         self.click_link(Panel.TICKETS)
         self.debe_ver(self._tickets_header)
+

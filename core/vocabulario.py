@@ -16,6 +16,7 @@ class Campo:
     CODIGO_OTP = "input[autocomplete='one-time-code']"
     ASUNTO = "input[name='subject']"            # nueva consulta
     CUENTANOS = "textarea[name='body']"
+    ESCRIBE_TU_RESPUESTA = "textarea[placeholder='Escribe tu respuesta']"
 
 
 class Boton:
