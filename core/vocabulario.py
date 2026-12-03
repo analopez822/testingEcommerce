@@ -11,6 +11,8 @@ class Campo:
     """Selectores CSS de campos de formulario que se repiten."""
     EMAIL = "input[name='email']"
     PASSWORD = "input[name='password']"
+    NEW_PASSWORD = "input[name='newPassword']"
+    CONFIRM_NEW_PASSWORD = "input[name='confirmPassword']"
     TELEFONO = "input[name='phone']"
     MOTIVO = "textarea[name='reason']"          # baja de cuenta y devolucion de pedido
     CODIGO_OTP = "input[autocomplete='one-time-code']"
@@ -32,6 +34,13 @@ class Boton:
     CREAR_CUENTA = "Crear cuenta"
     VOLVER_A_INICIAR_SESION = "Volver a iniciar sesión"
     NUEVA_CONSULTA = "Nueva consulta"
+    ACTUALIZAR_CONTRASENIA = "Actualizar contraseña"
+    ACTIVAR_DOBLE_FACTOR = "Activar doble factor"
+    DESACTIVAR_DOBLE_FACTOR = "Desactivar doble factor"
+    ANADIR_LLAVE_ACCESO = "Añadir llave de acceso"
+    CERRAR_DEMAS_SESIONES = "Cerrar las demás sesiones"
+    REVOCAR = "Revocar"
+
 
 
 class Mensaje:
@@ -55,4 +64,4 @@ class Panel:
 
     # orden en el que aparecen en pantalla, sin Chat (que tiene su propio componente)
     CUENTA_CLIENTE = (MIS_DATOS, MIS_PEDIDOS, DIRECCIONES, METODOS_PAGO, DEVOLUCIONES,
-                      SUSCRIPCION, JUEGA_Y_GANA, SEGURIDAD, SOPORTE)
+                      SUSCRIPCION, JUEGA_Y_GANA, SEGURIDAD, SOPORTE, TICKETS)

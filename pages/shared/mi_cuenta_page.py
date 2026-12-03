@@ -37,6 +37,6 @@ class MiCuentaPage(BasePage):
 
 
     def recorrer_panel(self) -> None:
-        """Pulsa uno a uno los enlaces del panel izquierdo del cliente."""
+        """ Pulsa uno a uno los enlaces del panel izquierdo del cliente."""
         for enlace in Panel.CUENTA_CLIENTE:
             self.click_link(enlace)

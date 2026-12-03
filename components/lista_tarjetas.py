@@ -15,7 +15,7 @@ class ListaTarjetas:
         return self.items.count()
 
     def describir(self, plural: str, etiqueta_item: str) -> None:
-        """Imprime cuantos elementos hay y el texto de cada uno. Ej: describir("pedidos", "Informacion del pedido")"""
+        """ Imprime cuantos elementos hay y el texto de cada uno. Ej: describir("pedidos", "Informacion del pedido") """
         total = self.contar()
         if total == 0:
             print(f"No existen {plural}")

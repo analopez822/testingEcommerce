@@ -29,15 +29,14 @@ class SoporteSeccion(BasePage):
         # locators para tickets
         self._header_tickets: str = "Consultas de los clientes."
 
-
         # locators consulta: responder, dar por resuelta y cerrada
         self._caja_respuesta: str = "textarea[data-slot='textarea'][placeholder='Escribe tu respuesta']"
         self._dialogo_consulta_resuelta: str = "¿Dar la consulta por resuelta?"
         self._consulta_cerrada_toast: str = "Consulta cerrada"       #### puede que vaya a vocabulario
         self._respuesta_enviada_toast: str = "Respuesta enviada"     #### puede que vaya a vocabulario
         self._consulta_cerrada_confirmacion: str = "Esta consulta está cerrada. Abre una nueva si necesitas algo más."
-        self._estado_dropdown: str = "select[name='status']"
-        self._priority_dropdown: str = "select[name='priority']"
+        self._estado_dropdown = "button[id='ticket-status']"
+        self._priority_dropdown = "button[id='ticket-priority']"
 
 
     def abrir(self) -> None:
@@ -70,7 +69,6 @@ class SoporteSeccion(BasePage):
         self.page.get_by_label("En curso").get_by_text("En curso").click()
         self.encontrar(self._priority_dropdown).click()
         self.page.get_by_text("Alta", exact=True).click()
-
         self.fill_box(self._caja_respuesta, respuesta)
         self.click_boton(Boton.ENVIAR_RESPUESTA)
         self.debe_ver(self._respuesta_enviada_toast)

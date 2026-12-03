@@ -65,14 +65,14 @@ class LoginPage(BasePage):
         self.buscar_por_rol("checkbox", name=self._mantener_sesion).click()
 
     def enviar_credenciales(self, email: str, contrasenia: str) -> None:
-        """Rellena el formulario y pulsa Entrar (sin comprobar el resultado: sirve para login correcto y fallido)."""
+        """ Rellena el formulario y pulsa Entrar (sin comprobar el resultado: sirve para login correcto y fallido)."""
         self.fill_box(self._email, email)
         self.fill_box(self._password, contrasenia)
         # hay dos botones 'Entrar' en la pagina (barra y formulario): el del formulario es el segundo
         self.buscar_por_rol("button", name=self._boton_entrar).nth(1).click()
 
     def iniciar_sesion(self, usuario: Usuario) -> None:
-        """Login correcto: envia credenciales y comprueba el toast de bienvenida."""
+        """ Login correcto: envia credenciales y comprueba el toast de bienvenida."""
         self.enviar_credenciales(usuario.email, usuario.contrasenia)
         self.debe_ver(self._login_exito)
 
