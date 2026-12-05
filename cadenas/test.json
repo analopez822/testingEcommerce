@@ -1,0 +1,31 @@
+{
+  "nombre": "test",
+  "modo": "cadena",
+  "pasos": [
+    {
+      "objetivo": "tests/admin/test_login.py",
+      "si_falla": "parar",
+      "alternativa": null,
+      "perfil": null
+    },
+    {
+      "objetivo": "tests/customer/test_catalogo.py",
+      "si_falla": "parar",
+      "alternativa": null,
+      "perfil": null
+    },
+    {
+      "objetivo": "tests/customer/test_direcciones.py",
+      "si_falla": "parar",
+      "alternativa": null,
+      "perfil": null
+    }
+  ],
+  "opciones": {
+    "headless": false,
+    "slowmo": 700,
+    "browser": null,
+    "debug": false,
+    "simultaneos": 3
+  }
+}

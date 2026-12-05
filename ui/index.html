@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banco de pruebas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+<style>
+  :root {
+    --papel: #F4F5F7;
+    --superficie: #FFFFFF;
+    --campo: #FFFFFF;
+    --resalte: #EEF0F3;
+    --tinta: #11151B;
+    --tinta-suave: #5B6472;
+    --linea: #DCE0E5;
+    --via: #9AA3AE;
+    --azul: #2457D6;
+    --azul-hover: #1C46B0;
+    --azul-suave: #E8EEFC;
+    --sobre-azul: #FFFFFF;
+    --verde: #18864B;
+    --ambar: #B7791F;
+    --rojo: #C8372D;
+    --log-fondo: #0A0C0F;
+    --log-tinta: #C9D1D9;
+    --texto: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    --codigo: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+    color-scheme: light;
+  }
+  /* oscuro pensado para OLED: fondo negro puro (pixeles apagados); campos y hover apenas elevados */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --papel: #000000;
+      --superficie: #000000;
+      --campo: #0D0F12;
+      --resalte: #121519;
+      --tinta: #E8EAED;
+      --tinta-suave: #8A929C;
+      --linea: #1C2026;
+      --via: #39414B;
+      --azul: #6C9BFF;
+      --azul-hover: #8DB1FF;
+      --azul-suave: #0E1A33;
+      --sobre-azul: #000000;
+      --verde: #34C77B;
+      --ambar: #F2B53A;
+      --rojo: #FF5F57;
+      --log-fondo: #000000;
+      --log-tinta: #C9D1D9;
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--papel);
+    color: var(--tinta);
+    font-family: var(--texto);
+    font-size: 15px;
+    line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+  [data-lucide], svg.lucide { width: 18px; height: 18px; stroke-width: 2; flex: none; }
+
+  /* ---------- barra superior ---------- */
+  .barra {
+    display: flex; align-items: center; gap: 24px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--linea);
+    background: var(--superficie);
+  }
+  .barra h1 {
+    margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: 1;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .semaforo { display: inline-flex; flex-direction: column; gap: 3px; padding: 4px 3px; background: var(--campo); border: 1px solid var(--linea); border-radius: 6px; }
+  .semaforo i { width: 7px; height: 7px; border-radius: 50%; display: block; background: var(--via); opacity: .45; }
+  .semaforo[data-estado="ejecutando"] i:nth-child(2) { background: var(--ambar); opacity: 1; }
+  .semaforo[data-estado="ok"] i:nth-child(3) { background: var(--verde); opacity: 1; }
+  .semaforo[data-estado="fallo"] i:nth-child(1),
+  .semaforo[data-estado="error"] i:nth-child(1) { background: var(--rojo); opacity: 1; }
+  .estado-global { margin: 0; color: var(--tinta-suave); font-size: 15px; flex: 1; min-width: 0; }
+  .acciones { display: flex; gap: 8px; }
+
+  .boton {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 16px; border-radius: 4px; cursor: pointer;
+    border: 1px solid var(--linea); background: var(--campo); font-weight: 500;
+  }
+  .boton:hover:not(:disabled) { background: var(--resalte); }
+  .boton.primario { background: var(--azul); border-color: var(--azul); color: var(--sobre-azul); }
+  .boton.primario:hover:not(:disabled) { background: var(--azul-hover); border-color: var(--azul-hover); }
+  .boton:disabled { opacity: .45; cursor: not-allowed; }
+  .boton-icono {
+    display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0;
+    border: 1px solid transparent; border-radius: 4px; background: transparent; cursor: pointer; color: var(--tinta-suave);
+  }
+  .boton-icono:hover:not(:disabled) { border-color: var(--linea); color: var(--tinta); background: var(--resalte); }
+  .boton-icono:disabled { opacity: .35; cursor: not-allowed; }
+
+  /* ---------- tablero en tres columnas ---------- */
+  .tablero {
+    flex: 1; min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(240px, 300px) minmax(360px, 1fr) minmax(320px, 440px);
+  }
+  .panel { position: relative; min-height: 0; overflow: auto; padding: 18px 20px 28px; }
+  .panel + .panel { border-left: 1px solid var(--linea); }
+  .panel h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+  .ayuda { margin: 0 0 16px; color: var(--tinta-suave); max-width: 60ch; }
+
+  /* ---------- explorador ---------- */
+  .buscar {
+    width: 100%; padding: 8px 10px; margin-bottom: 12px;
+    border: 1px solid var(--linea); border-radius: 4px; background: var(--campo);
+  }
+  .arbol details { margin: 0; }
+  .arbol details:not([open]) > :not(summary) { display: none; }
+  .arbol details details { margin-left: 14px; }
+  .arbol summary, .arbol .prueba {
+    display: flex; align-items: center; gap: 6px;
+    padding: 3px 4px; border-radius: 4px; cursor: pointer; min-height: 32px;
+  }
+  .arbol summary { list-style: none; }
+  .arbol summary::-webkit-details-marker { display: none; }
+  .arbol summary > .chevron { transition: transform .15s; color: var(--tinta-suave); }
+  .arbol details[open] > summary > .chevron { transform: rotate(90deg); }
+  .arbol summary:hover, .arbol .prueba:hover { background: var(--resalte); }
+  .arbol .nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .arbol .carpeta > summary .nombre { font-weight: 600; }
+  .arbol .cuenta { color: var(--tinta-suave); font-size: 14px; }
+  .arbol .prueba { margin-left: 34px; cursor: default; }
+  .arbol .error { margin: 0 0 4px 34px; color: var(--rojo); font-size: 14px; }
+  .arbol .boton-icono { width: 28px; height: 28px; color: var(--azul); }
+  .vacio-arbol { color: var(--tinta-suave); }
+  .titulo-carga { margin-top: 28px !important; padding-top: 18px; border-top: 1px solid var(--linea); }
+  .arbol .script { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; align-items: center; padding: 6px 4px; border-radius: 4px; }
+  .arbol .script:hover { background: var(--resalte); }
+  .arbol .script .descripcion { grid-column: 2 / 3; color: var(--tinta-suave); font-size: 14px; line-height: 1.3; }
+  .aviso-carga { margin: 0 0 10px; padding: 8px 10px; border-left: 3px solid var(--ambar); background: var(--campo); font-size: 14px; }
+
+  .etiqueta { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 3px; font-size: 13px; font-weight: 600; vertical-align: 2px; border: 1px solid var(--azul); color: var(--azul); }
+  .metricas { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 2px; }
+  .metricas div { display: flex; flex-direction: column; }
+  .metricas b { font-size: 18px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .metricas span { color: var(--tinta-suave); font-size: 13px; }
+  .en-vivo { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--azul); font-weight: 600; }
+
+  /* ---------- plan: la via ---------- */
+  .cabecera-plan { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .segmentado { display: inline-flex; border: 1px solid var(--linea); border-radius: 4px; overflow: hidden; }
+  .segmentado button { border: 0; background: transparent; padding: 6px 14px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+  .segmentado button[aria-pressed="true"] { background: var(--azul-suave); color: var(--azul); font-weight: 600; }
+
+  .pasos { list-style: none; margin: 0 0 24px; padding: 0 0 0 46px; position: relative; }
+  /* la via: dos carriles y traviesas, de la primera a la ultima estacion */
+  .pasos.cadena::before {
+    content: ""; position: absolute; left: 12px; top: 22px; bottom: 30px; width: 14px;
+    border-left: 2px solid var(--via); border-right: 2px solid var(--via);
+    background: repeating-linear-gradient(to bottom, var(--via) 0 3px, transparent 3px 13px);
+    opacity: .8;
+  }
+  /* en paralelo: un anden comun del que sale una via corta por paso */
+  .pasos.paralelo::before {
+    content: ""; position: absolute; left: 4px; top: 8px; bottom: 30px; width: 6px; border-radius: 3px; background: var(--tinta);
+  }
+  .paso { position: relative; padding: 8px 0 18px; }
+  .paralelo .paso::before {
+    content: ""; position: absolute; left: -40px; top: 20px; width: 14px; height: 0; border-top: 2px solid var(--via);
+  }
+  .estacion {
+    position: absolute; left: -46px; top: 6px;
+    width: 38px; height: 30px; border-radius: 15px;
+    display: grid; place-items: center;
+    font-weight: 600; font-size: 15px;
+    background: var(--superficie); border: 3px solid var(--via); color: var(--tinta);
+  }
+  .paralelo .estacion { left: -28px; width: 26px; height: 26px; top: 8px; }
+  .paso[data-estado="ejecutando"] .estacion { background: var(--ambar); border-color: var(--ambar); color: #1C2A2E; animation: latido 1.2s ease-in-out infinite; }
+  .paso[data-estado="ok"] .estacion { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .paso[data-estado="recuperado"] .estacion { background: var(--verde); border-color: var(--ambar); color: #fff; }
+  .paso[data-estado="fallo"] .estacion { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+  .paso[data-estado="omitido"] .estacion, .paso[data-estado="parado"] .estacion { border-style: dashed; color: var(--tinta-suave); }
+  @keyframes latido { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ambar) 35%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { .paso[data-estado="ejecutando"] .estacion { animation: none; } }
+
+  .paso .titulo { font-size: 16px; font-weight: 600; line-height: 1.2; word-break: break-word; }
+  .paso .sub { color: var(--tinta-suave); font-size: 13px; word-break: break-all; }
+  .paso .linea-estado { margin-top: 2px; font-weight: 500; }
+  .paso[data-estado="fallo"] .linea-estado { color: var(--rojo); }
+  .paso[data-estado="ok"] .linea-estado, .paso[data-estado="recuperado"] .linea-estado { color: var(--verde); }
+  .paso .linea-estado.espera { color: var(--ambar); }
+  .controles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+  .controles label { color: var(--tinta-suave); font-size: 15px; }
+  .controles select, .opciones select, .opciones input[type="number"], .cadenas select, .cadenas input {
+    padding: 5px 8px; border: 1px solid var(--linea); border-radius: 4px; background: var(--campo); max-width: 100%;
+  }
+  .mover { margin-left: auto; display: flex; gap: 2px; }
+  /* el desvio: una curva discontinua hacia el test alternativo */
+  .desvio {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin: 10px 0 0 8px; padding: 0 0 4px 22px;
+    border-left: 2px dashed var(--ambar); border-bottom: 2px dashed var(--ambar); border-bottom-left-radius: 14px;
+    min-height: 34px;
+  }
+  .desvio select { flex: 1; min-width: 180px; }
+
+  .vacio {
+    border: 2px dashed var(--linea); border-radius: 6px; padding: 28px 20px; margin-bottom: 24px;
+    color: var(--tinta-suave); max-width: 60ch;
+  }
+  .vacio strong { color: var(--tinta); }
+
+  .opciones { border: 0; border-top: 1px solid var(--linea); margin: 0; padding: 16px 0 0; display: flex; flex-wrap: wrap; gap: 12px 24px; }
+  .opciones legend { font-size: 16px; font-weight: 600; padding: 0 0 6px; float: left; width: 100%; }
+  .opciones label { display: inline-flex; align-items: center; gap: 8px; }
+  .opciones input[type="number"] { width: 84px; }
+  .opciones input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--azul); }
+
+  .cadenas { border-top: 1px solid var(--linea); margin-top: 20px; padding-top: 16px; display: grid; gap: 10px; }
+  .cadenas h3 { margin: 0; font-size: 16px; font-weight: 600; }
+  .fila { display: flex; gap: 8px; flex-wrap: wrap; }
+  .fila > select, .fila > input { flex: 1; min-width: 160px; }
+
+  /* ---------- registro ---------- */
+  .resultado { padding: 10px 0; border-bottom: 1px solid var(--linea); }
+  .resultado:first-child { padding-top: 0; }
+  .resultado .cabeza { display: flex; align-items: center; gap: 10px; }
+  .resultado .senal { width: 12px; height: 12px; border-radius: 50%; background: var(--via); flex: none; }
+  .resultado[data-estado="ejecutando"] .senal { background: var(--ambar); }
+  .resultado[data-estado="ok"] .senal, .resultado[data-estado="recuperado"] .senal { background: var(--verde); }
+  .resultado[data-estado="fallo"] .senal { background: var(--rojo); }
+  .resultado .nombre { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .resultado .tiempo { color: var(--tinta-suave); font-size: 15px; }
+  .intento { margin: 6px 0 0 22px; font-size: 15px; }
+  .intento a { color: var(--azul); display: inline-flex; align-items: center; gap: 4px; }
+  .intento .falla { color: var(--rojo); }
+  .intento details { margin-top: 4px; }
+  .intento summary { cursor: pointer; color: var(--rojo); }
+  .intento pre { white-space: pre-wrap; margin: 4px 0 0; font-family: var(--codigo); font-size: 13px; color: var(--tinta-suave); }
+  .sin-resultados { color: var(--tinta-suave); margin: 0; }
+
+  .cabecera-log { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 8px; }
+  .cabecera-log h3 { margin: 0; font-size: 16px; font-weight: 600; }
+  .cabecera-log select { padding: 4px 8px; border: 1px solid var(--linea); border-radius: 4px; background: var(--campo); max-width: 60%; }
+  .log {
+    background: var(--log-fondo); color: var(--log-tinta);
+    font-family: var(--codigo); font-size: 12.5px; line-height: 1.5;
+    border: 1px solid var(--linea); border-radius: 6px; padding: 10px 12px; height: 46vh; min-height: 220px; overflow: auto;
+  }
+  .log .linea { white-space: pre-wrap; word-break: break-word; }
+  .log .quien { color: #5C6670; margin-right: 8px; font-weight: 400; }
+  .log .tenue { color: #69727D; }
+  .log .fuerte { font-weight: 600; color: #F0F3F6; }
+  .log .comando { font-weight: 600; color: #7AA2F7; }
+  .log .bien { color: #3FCF8E; }
+  .log .mal { color: #FF6B6B; }
+  .log .espera { font-weight: 600; color: #F2B53A; }
+  .log:empty::before { content: "Aquí verás la salida de pytest y k6 mientras se ejecuta el plan."; color: #8FA3A0; }
+
+  .aviso {
+    position: fixed; left: 20px; bottom: 20px; max-width: min(520px, calc(100vw - 40px));
+    background: var(--resalte); color: var(--tinta); border: 1px solid var(--linea); padding: 10px 14px; border-radius: 6px;
+    display: none; align-items: center; gap: 10px;
+  }
+  .aviso.visible { display: flex; }
+  .aviso.error { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+
+  /* dialogo para los datos que un test pide con input() */
+  dialog.dato {
+    width: min(460px, calc(100vw - 32px)); padding: 0;
+    border: 1px solid var(--linea); border-radius: 10px; background: var(--superficie); color: var(--tinta);
+  }
+  dialog.dato::backdrop { background: rgb(0 0 0 / .65); }
+  .dato form { display: grid; gap: 12px; padding: 22px 22px 18px; }
+  .dato h2 { margin: 0; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dato h2 svg { color: var(--ambar); }
+  .dato .de-paso { margin: 0; color: var(--tinta-suave); font-size: 13px; }
+  .dato label { font-weight: 500; }
+  .dato input {
+    padding: 10px 12px; border: 1px solid var(--linea); border-radius: 6px; background: var(--campo);
+    font-family: var(--codigo); font-size: 18px; letter-spacing: .06em;
+  }
+  .dato .botones { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .responder { margin: 6px 0 0 22px; }
+  .fallo { margin: 8px 0 4px; display: grid; gap: 4px; }
+  .fallo img { display: block; max-width: 100%; max-height: 160px; object-fit: cover; object-position: top; border: 1px solid var(--linea); border-radius: 6px; }
+  .fallo a { color: var(--rojo); display: inline-flex; align-items: center; gap: 6px; }
+
+  .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* en pantallas estrechas la pagina entera hace scroll y cada panel crece con su contenido */
+  @media (max-width: 1100px) {
+    .tablero { grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); overflow: auto; align-content: start; }
+    .panel { min-height: auto; overflow: visible; }
+    .registro { grid-column: 1 / -1; border-left: 0 !important; border-top: 1px solid var(--linea); }
+  }
+  @media (max-width: 720px) {
+    .barra { flex-wrap: wrap; gap: 10px 16px; padding: 12px 16px; }
+    .estado-global { order: 3; flex-basis: 100%; }
+    .tablero { grid-template-columns: minmax(0, 1fr); }
+    .panel { padding: 16px; }
+    .panel + .panel { border-left: 0; border-top: 1px solid var(--linea); }
+    .mover { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<header class="barra">
+  <h1><span class="semaforo" id="semaforo" aria-hidden="true"><i></i><i></i><i></i></span>Banco de pruebas</h1>
+  <p class="estado-global" id="estado-global" role="status">Elige tests y ejecútalos.</p>
+  <div class="acciones">
+    <button class="boton primario" id="btn-ejecutar"><i data-lucide="play"></i>Ejecutar plan</button>
+    <button class="boton" id="btn-parar" disabled><i data-lucide="square"></i>Parar</button>
+  </div>
+</header>
+
+<main class="tablero">
+  <section class="panel explorador" aria-labelledby="t-tests">
+    <h2 id="t-tests">Tests</h2>
+    <label class="solo-lectores" for="buscar">Buscar tests</label>
+    <input class="buscar" id="buscar" type="search" placeholder="Buscar test, archivo o carpeta">
+    <div class="arbol" id="arbol"><p class="vacio-arbol">Leyendo tests/…</p></div>
+
+    <h2 class="titulo-carga" id="t-carga">Rendimiento de la API</h2>
+    <p class="ayuda" id="ayuda-carga">Scripts de k6 en carga/. Cada uno lanza usuarios virtuales contra la API y mide sus tiempos.</p>
+    <div class="arbol" id="carga"></div>
+  </section>
+
+  <section class="panel via" aria-labelledby="t-plan">
+    <div class="cabecera-plan">
+      <h2 id="t-plan">Plan</h2>
+      <div class="segmentado" role="group" aria-label="Cómo se ejecutan los pasos">
+        <button type="button" data-modo="cadena" aria-pressed="true"><i data-lucide="list-ordered"></i>En cadena</button>
+        <button type="button" data-modo="paralelo" aria-pressed="false"><i data-lucide="columns-3"></i>En paralelo</button>
+      </div>
+    </div>
+    <p class="ayuda" id="ayuda-modo"></p>
+    <ol class="pasos cadena" id="pasos"></ol>
+    <div class="vacio" id="vacio" hidden>
+      <strong>El plan está vacío.</strong> Pulsa <strong>+</strong> junto a un test, un archivo o una carpeta de la lista de la izquierda para añadirlo como paso.
+    </div>
+
+    <fieldset class="opciones" id="opciones">
+      <legend>Cómo se ejecuta</legend>
+      <label><input type="checkbox" id="op-ver"> Ver el navegador</label>
+      <label>Ralentizar <input type="number" id="op-slowmo" min="0" max="5000" step="100"> ms</label>
+      <label>Navegador
+        <select id="op-browser">
+          <option value="">El de pytest</option>
+          <option value="chromium">Chromium</option>
+          <option value="firefox">Firefox</option>
+          <option value="webkit">WebKit</option>
+        </select>
+      </label>
+      <label id="lbl-simultaneos">A la vez <input type="number" id="op-simultaneos" min="1" max="8"></label>
+      <label><input type="checkbox" id="op-debug"> Pausar para depurar (page.pause)</label>
+    </fieldset>
+
+    <div class="cadenas">
+      <h3>Planes guardados</h3>
+      <div class="fila">
+        <label class="solo-lectores" for="sel-cadena">Plan guardado</label>
+        <select id="sel-cadena"><option value="">No hay planes guardados</option></select>
+        <button class="boton" id="btn-cargar" type="button"><i data-lucide="folder-open"></i>Abrir</button>
+      </div>
+      <div class="fila">
+        <label class="solo-lectores" for="nombre-cadena">Nombre del plan</label>
+        <input id="nombre-cadena" placeholder="Nombre, por ejemplo: regresión de compra" maxlength="60">
+        <button class="boton" id="btn-guardar" type="button"><i data-lucide="save"></i>Guardar plan</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel registro" aria-labelledby="t-ejecucion">
+    <h2 id="t-ejecucion">Ejecución</h2>
+    <div id="resultados"><p class="sin-resultados">Todavía no has ejecutado nada en esta sesión.</p></div>
+    <div class="cabecera-log">
+      <h3>Salida de la ejecución</h3>
+      <label class="solo-lectores" for="filtro-log">Mostrar salida de</label>
+      <select id="filtro-log"><option value="">Todos los pasos</option></select>
+    </div>
+    <div class="log" id="log" tabindex="0" aria-label="Salida de la ejecución"></div>
+  </section>
+</main>
+
+<div class="aviso" id="aviso" role="alert"></div>
+
+<dialog class="dato" id="dialogo-dato" aria-labelledby="dato-titulo">
+  <form id="form-dato">
+    <h2 id="dato-titulo"><i data-lucide="keyboard" aria-hidden="true"></i>El test necesita un dato</h2>
+    <p class="de-paso" id="dato-paso"></p>
+    <label for="dato-valor" id="dato-mensaje"></label>
+    <input id="dato-valor" autocomplete="one-time-code" spellcheck="false">
+    <div class="botones">
+      <button type="button" class="boton" id="dato-cancelar">Cancelar el test</button>
+      <button type="submit" class="boton primario"><i data-lucide="send"></i>Enviar al test</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const el = (etiqueta, props = {}, ...hijos) => {
+  const n = document.createElement(etiqueta);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") n.className = v;
+    else if (k === "dataset") Object.assign(n.dataset, v);
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const h of hijos.flat()) if (h !== null && h !== undefined) n.append(h);
+  return n;
+};
+const icono = (nombre) => el("i", { "data-lucide": nombre, "aria-hidden": "true" });
+const pintarIconos = () => window.lucide && window.lucide.createIcons();
+
+const ESTADOS = {
+  pendiente: "En espera", ejecutando: "Ejecutando…", ok: "Pasó", recuperado: "Pasó con el plan B",
+  fallo: "Falló", omitido: "No se ejecutó", parado: "Parado",
+};
+const SI_FALLA = {
+  cadena: [["parar", "Parar la cadena"], ["continuar", "Seguir con el siguiente"], ["reintentar", "Reintentar una vez"], ["alternativa", "Ejecutar otro test"]],
+  paralelo: [["parar", "No hacer nada"], ["reintentar", "Reintentar una vez"], ["alternativa", "Ejecutar otro test"]],
+};
+const AYUDA = {
+  cadena: "Los pasos se ejecutan uno detrás de otro, de arriba abajo. Si uno falla, decide qué hacer con «Si falla».",
+  paralelo: "Los pasos se ejecutan a la vez, cada uno en su propio proceso. «A la vez» limita cuántos corren al mismo tiempo.",
+};
+const TIPO_INTENTO = { principal: "Intento", reintento: "Reintento", alternativa: "Alternativa" };
+
+// ---------- almacenamiento local (comodidad: el plan sobrevive a recargar la pestaña) ----------
+const guardarLocal = (clave, valor) => { try { localStorage.setItem(clave, JSON.stringify(valor)); } catch {} };
+const leerLocal = (clave) => { try { return JSON.parse(localStorage.getItem(clave)); } catch { return null; } };
+
+const PLAN_INICIAL = { modo: "cadena", pasos: [], opciones: { headless: false, slowmo: 700, browser: "", debug: false, simultaneos: 3 } };
+let plan = leerLocal("banco.plan") || structuredClone(PLAN_INICIAL);
+plan.opciones = { ...PLAN_INICIAL.opciones, ...(plan.opciones || {}) };
+let objetivos = [];          // lista plana para elegir alternativas
+let ejecucion = null;        // { id, estado, pasos[], ultimo, fuente }
+
+// ---------- utilidades ----------
+const esK6 = (ruta) => (ruta || "").startsWith("carga/");
+function partes(ruta) {
+  if (esK6(ruta)) return { titulo: ruta.split("/").at(-1), sub: "prueba de carga con k6" };
+  const [archivo, ...resto] = ruta.split("::");
+  const relativa = archivo.replace(/^tests\/?/, "");
+  if (resto.length) return { titulo: resto.at(-1), sub: [relativa, ...resto.slice(0, -1)].join(" › ") };
+  if (!relativa) return { titulo: "Toda la suite", sub: "carpeta tests/" };
+  return { titulo: relativa.split("/").at(-1), sub: archivo.endsWith(".py") ? `archivo completo: ${relativa}` : `carpeta completa: ${relativa}/` };
+}
+const segundos = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${s} s`);
+const bloqueado = () => ejecucion && ejecucion.estado === "ejecutando";
+
+let temporizadorAviso;
+function avisar(texto, error = false) {
+  const a = $("#aviso");
+  a.textContent = texto;
+  a.classList.toggle("error", error);
+  a.classList.add("visible");
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(() => a.classList.remove("visible"), error ? 8000 : 3500);
+}
+
+async function api(ruta, opciones = {}) {
+  const r = await fetch(ruta, { headers: { "Content-Type": "application/json" }, ...opciones });
+  const datos = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(datos.error || `Error ${r.status}`);
+  return datos;
+}
+
+// ---------- explorador de tests ----------
+let arbol = null;
+const abiertas = new Set(leerLocal("banco.abiertas") || ["tests"]);   // carpetas/archivos desplegados
+function recordarAbierta(ruta, e) {
+  if ($("#buscar").value.trim()) return;      // al filtrar todo se abre solo; no lo recordamos
+  e.target.open ? abiertas.add(ruta) : abiertas.delete(ruta);
+  guardarLocal("banco.abiertas", [...abiertas]);
+}
+async function cargarArbol() {
+  try {
+    arbol = await api("/api/pruebas");
+    objetivos = [];
+    (function recorrer(c) {
+      objetivos.push({ ruta: c.ruta, etiqueta: `${c.ruta}/ (carpeta)` });
+      c.carpetas.forEach(recorrer);
+      for (const a of c.archivos) {
+        objetivos.push({ ruta: a.ruta, etiqueta: a.ruta });
+        for (const p of a.pruebas) objetivos.push({ ruta: p.ruta, etiqueta: p.ruta });
+      }
+    })(arbol);
+    pintarArbol();
+    pintarPlan();
+  } catch (e) {
+    $("#arbol").replaceChildren(el("p", { class: "vacio-arbol" }, `No se pudo leer tests/: ${e.message}`));
+  }
+}
+
+function botonAnadir(ruta, nombre) {
+  return el("button", {
+    class: "boton-icono", type: "button", title: `Añadir ${nombre} al plan`, "aria-label": `Añadir ${nombre} al plan`,
+    disabled: bloqueado(),
+    onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); anadirPaso(ruta); },
+  }, icono("plus"));
+}
+
+function pintarArbol() {
+  if (!arbol) return;
+  const filtro = $("#buscar").value.trim().toLowerCase();
+  const coincide = (t) => !filtro || t.toLowerCase().includes(filtro);
+
+  function nodoCarpeta(c) {
+    const archivos = c.archivos.map(nodoArchivo).filter(Boolean);
+    const carpetas = c.carpetas.map(nodoCarpeta).filter(Boolean);
+    if (filtro && !archivos.length && !carpetas.length && !coincide(c.ruta)) return null;
+    const total = contarPruebas(c);
+    return el("details", { class: "carpeta", open: abiertas.has(c.ruta) || !!filtro, ontoggle: (e) => recordarAbierta(c.ruta, e) },
+      el("summary", {}, icono("chevron-right"), icono("folder"),
+        el("span", { class: "nombre" }, c.ruta === "tests" ? "Toda la suite" : `${c.nombre}/`),
+        el("span", { class: "cuenta" }, `${total}`),
+        botonAnadir(c.ruta, c.ruta === "tests" ? "toda la suite" : `la carpeta ${c.nombre}`)),
+      carpetas, archivos);
+  }
+  function nodoArchivo(a) {
+    const pruebas = a.pruebas.filter((p) => coincide(p.ruta));
+    if (filtro && !pruebas.length && !coincide(a.ruta)) return null;
+    const lista = (filtro && !coincide(a.ruta)) ? pruebas : a.pruebas;
+    return el("details", { class: "archivo", open: abiertas.has(a.ruta) || !!filtro, ontoggle: (e) => recordarAbierta(a.ruta, e) },
+      el("summary", {}, icono("chevron-right"), icono("file-code"),
+        el("span", { class: "nombre", title: a.ruta }, a.nombre),
+        el("span", { class: "cuenta" }, `${a.pruebas.length}`),
+        botonAnadir(a.ruta, `el archivo ${a.nombre}`)),
+      a.error ? el("p", { class: "error" }, `No se puede leer: ${a.error}`) : null,
+      lista.map((p) => el("div", { class: "prueba" },
+        icono("flask-conical"),
+        el("span", { class: "nombre", title: p.ruta }, p.nombre),
+        botonAnadir(p.ruta, p.nombre))));
+  }
+  const raiz = nodoCarpeta(arbol);
+  $("#arbol").replaceChildren(raiz || el("p", { class: "vacio-arbol" }, `Ningún test contiene «${filtro}».`));
+  pintarIconos();
+}
+// ---------- pruebas de carga (k6) ----------
+let carga = { scripts: [], perfiles: {}, pesados: [], api: "", api_local: true, k6_instalado: true };
+async function cargarCarga() {
+  try { carga = await api("/api/carga"); } catch (e) { avisar(`No se pudieron leer los scripts de carga: ${e.message}`, true); }
+  pintarCarga();
+  pintarPlan();
+}
+function pintarCarga() {
+  const avisos = [];
+  if (!carga.k6_instalado) avisos.push(el("p", { class: "aviso-carga" }, "k6 no está instalado. Instálalo con «winget install --id GrafanaLabs.k6 -e» y vuelve a abrir el banco."));
+  if (!carga.scripts.length) avisos.push(el("p", { class: "vacio-arbol" }, "Todavía no hay scripts en carga/."));
+  $("#carga").replaceChildren(...avisos, ...carga.scripts.map((s) => el("div", { class: "script" },
+    icono("gauge"),
+    el("span", { class: "nombre", title: s.ruta }, s.nombre),
+    botonAnadir(s.ruta, s.nombre),
+    s.descripcion ? el("span", { class: "descripcion" }, s.descripcion) : null)));
+  $("#ayuda-carga").textContent = `Scripts de k6 en carga/ contra ${carga.api || "la API"}. Cada uno simula usuarios a la vez y mide los tiempos de respuesta.`;
+  pintarIconos();
+}
+const todosLosObjetivos = () => [...objetivos, ...carga.scripts.map((s) => ({ ruta: s.ruta, etiqueta: `${s.ruta} (k6)` }))];
+
+const contarPruebas = (c) => c.archivos.reduce((n, a) => n + a.pruebas.length, 0) + c.carpetas.reduce((n, s) => n + contarPruebas(s), 0);
+
+// ---------- plan ----------
+function cambiarPlan(cambio) {
+  if (bloqueado()) return;
+  cambio();
+  if (ejecucion && ejecucion.estado !== "ejecutando") ejecucion = null;   // editar borra las señales de la ejecucion anterior
+  guardarLocal("banco.plan", plan);
+  pintarPlan();
+}
+function anadirPaso(ruta) {
+  cambiarPlan(() => plan.pasos.push({ objetivo: ruta, si_falla: "parar", alternativa: null, perfil: esK6(ruta) ? "humo" : null }));
+  avisar(`Añadido al plan: ${partes(ruta).titulo}`);
+}
+
+function pintarPlan() {
+  const modo = plan.modo;
+  document.querySelectorAll(".segmentado button").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.modo === modo));
+    b.disabled = bloqueado();
+  });
+  $("#ayuda-modo").textContent = AYUDA[modo];
+  const lista = $("#pasos");
+  lista.className = `pasos ${modo}`;
+  $("#vacio").hidden = plan.pasos.length > 0;
+  lista.hidden = plan.pasos.length === 0;
+  const fijo = bloqueado();
+
+  lista.replaceChildren(...plan.pasos.map((paso, i) => {
+    const { titulo, sub } = partes(paso.objetivo);
+    const vivo = ejecucion && ejecucion.pasos[i];
+    const estado = vivo ? vivo.estado : "pendiente";
+    const opcionesFalla = SI_FALLA[modo];
+    if (!opcionesFalla.some(([v]) => v === paso.si_falla)) paso.si_falla = "parar";
+
+    const selFalla = el("select", {
+      id: `falla-${i}`, disabled: fijo,
+      onchange: (e) => cambiarPlan(() => { paso.si_falla = e.target.value; if (paso.si_falla !== "alternativa") paso.alternativa = null; }),
+    }, opcionesFalla.map(([v, t]) => el("option", { value: v, selected: v === paso.si_falla }, t)));
+
+    let desvio = null;
+    if (paso.si_falla === "alternativa") {
+      desvio = el("div", { class: "desvio" },
+        icono("git-branch"),
+        el("label", { for: `alt-${i}` }, "Si falla, ejecutar"),
+        el("select", {
+          id: `alt-${i}`, disabled: fijo,
+          onchange: (e) => cambiarPlan(() => { paso.alternativa = e.target.value || null; }),
+        },
+          el("option", { value: "" }, "Elige el test alternativo…"),
+          todosLosObjetivos().map((o) => el("option", { value: o.ruta, selected: o.ruta === paso.alternativa }, o.etiqueta))));
+    }
+
+    let selPerfil = null;
+    if (esK6(paso.objetivo) || esK6(paso.alternativa)) {
+      if (!paso.perfil) paso.perfil = "humo";
+      selPerfil = [
+        el("label", { for: `perfil-${i}` }, "Perfil"),
+        el("select", { id: `perfil-${i}`, disabled: fijo, onchange: (e) => cambiarPlan(() => { paso.perfil = e.target.value; }) },
+          Object.entries(carga.perfiles).map(([v, t]) => el("option", { value: v, selected: v === paso.perfil }, t))),
+      ];
+    }
+
+    return el("li", { class: "paso", dataset: { estado } },
+      el("span", { class: "estacion", "aria-hidden": "true" }, modo === "cadena" ? String(i + 1) : ""),
+      el("div", { class: "titulo" }, titulo, esK6(paso.objetivo) ? el("span", { class: "etiqueta" }, "k6") : null),
+      el("div", { class: "sub" }, sub),
+      vivo ? el("div", { class: `linea-estado${vivo.pregunta ? " espera" : ""}` },
+        vivo.pregunta ? "Esperando tu respuesta…" : ESTADOS[estado] + (vivo.duracion ? ` en ${segundos(vivo.duracion)}` : "")) : null,
+      el("div", { class: "controles" },
+        selPerfil,
+        el("label", { for: `falla-${i}` }, "Si falla"), selFalla,
+        el("div", { class: "mover" },
+          el("button", { class: "boton-icono", type: "button", "aria-label": `Subir ${titulo}`, title: "Subir", disabled: fijo || i === 0,
+            onclick: () => cambiarPlan(() => plan.pasos.splice(i - 1, 0, plan.pasos.splice(i, 1)[0])) }, icono("arrow-up")),
+          el("button", { class: "boton-icono", type: "button", "aria-label": `Bajar ${titulo}`, title: "Bajar", disabled: fijo || i === plan.pasos.length - 1,
+            onclick: () => cambiarPlan(() => plan.pasos.splice(i + 1, 0, plan.pasos.splice(i, 1)[0])) }, icono("arrow-down")),
+          el("button", { class: "boton-icono", type: "button", "aria-label": `Quitar ${titulo} del plan`, title: "Quitar del plan", disabled: fijo,
+            onclick: () => cambiarPlan(() => plan.pasos.splice(i, 1)) }, icono("x")))),
+      desvio);
+  }));
+
+  // opciones
+  const o = plan.opciones;
+  $("#op-ver").checked = !o.headless;
+  $("#op-slowmo").value = o.slowmo;
+  $("#op-browser").value = o.browser || "";
+  $("#op-simultaneos").value = o.simultaneos;
+  $("#op-debug").checked = o.debug;
+  $("#lbl-simultaneos").hidden = modo !== "paralelo";
+  $("#opciones").disabled = fijo;
+  $("#btn-ejecutar").disabled = fijo || !plan.pasos.length;
+  $("#btn-parar").disabled = !fijo;
+  $("#btn-guardar").disabled = fijo;
+  $("#btn-cargar").disabled = fijo;
+  document.querySelectorAll(".arbol .boton-icono").forEach((b) => { b.disabled = fijo; });
+  pintarIconos();
+}
+
+document.querySelectorAll(".segmentado button").forEach((b) =>
+  b.addEventListener("click", () => cambiarPlan(() => { plan.modo = b.dataset.modo; })));
+$("#op-ver").addEventListener("change", (e) => cambiarPlan(() => { plan.opciones.headless = !e.target.checked; }));
+$("#op-slowmo").addEventListener("change", (e) => cambiarPlan(() => { plan.opciones.slowmo = Number(e.target.value) || 0; }));
+$("#op-browser").addEventListener("change", (e) => cambiarPlan(() => { plan.opciones.browser = e.target.value; }));
+$("#op-simultaneos").addEventListener("change", (e) => cambiarPlan(() => { plan.opciones.simultaneos = Number(e.target.value) || 1; }));
+$("#op-debug").addEventListener("change", (e) => cambiarPlan(() => { plan.opciones.debug = e.target.checked; }));
+$("#buscar").addEventListener("input", pintarArbol);
+
+// ---------- planes guardados ----------
+let cadenas = [];
+async function cargarCadenas() {
+  try { cadenas = await api("/api/cadenas"); } catch { cadenas = []; }
+  const sel = $("#sel-cadena");
+  sel.replaceChildren(...(cadenas.length
+    ? cadenas.map((c, i) => el("option", { value: String(i) }, `${c.nombre} (${c.pasos.length} pasos, ${c.modo === "cadena" ? "en cadena" : "en paralelo"})`))
+    : [el("option", { value: "" }, "No hay planes guardados")]));
+}
+$("#btn-cargar").addEventListener("click", () => {
+  const c = cadenas[Number($("#sel-cadena").value)];
+  if (!c) return avisar("Todavía no hay planes guardados.", true);
+  cambiarPlan(() => { plan = { modo: c.modo, pasos: structuredClone(c.pasos), opciones: { ...PLAN_INICIAL.opciones, ...c.opciones, browser: c.opciones.browser || "" } }; });
+  $("#nombre-cadena").value = c.nombre;
+  avisar(`Plan abierto: ${c.nombre}`);
+});
+$("#btn-guardar").addEventListener("click", async () => {
+  const nombre = $("#nombre-cadena").value.trim();
+  if (!nombre) { $("#nombre-cadena").focus(); return avisar("Escribe un nombre para guardar el plan.", true); }
+  try {
+    await api("/api/cadenas", { method: "POST", body: JSON.stringify({ nombre, ...plan }) });
+    await cargarCadenas();
+    avisar(`Plan guardado: ${nombre}`);
+  } catch (e) { avisar(e.message, true); }
+});
+
+// ---------- ejecucion ----------
+$("#btn-ejecutar").addEventListener("click", async () => {
+  if (!plan.pasos.length) return;
+  const pesados = [...new Set(plan.pasos.map((p) => p.perfil).filter((p) => carga.pesados.includes(p)))];
+  if (pesados.length && !confirm(
+    `Vas a lanzar carga real (perfil ${pesados.join(", ")}) contra ${carga.api}.\n\n` +
+    "Todo lo que usa esa API recibe esa carga, también su base de datos y su Redis aunque estén en la nube " +
+    "(puede gastar la cuota de un plan gratuito). ¿Seguir?")) return;
+  try {
+    const resumen = await api("/api/ejecuciones", { method: "POST", body: JSON.stringify(plan) });
+    seguir(resumen);
+  } catch (e) { avisar(e.message, true); }
+});
+$("#btn-parar").addEventListener("click", async () => {
+  if (!ejecucion) return;
+  $("#btn-parar").disabled = true;
+  try { await api(`/api/ejecuciones/${ejecucion.id}/parar`, { method: "POST" }); avisar("Parando la ejecución…"); }
+  catch (e) { avisar(e.message, true); }
+});
+
+function seguir(resumen) {
+  if (ejecucion && ejecucion.fuente) ejecucion.fuente.close();
+  ejecucion = { id: resumen.id, estado: resumen.estado, pasos: resumen.pasos.map((p) => ({ ...p, intentos: [] })), ultimo: -1, fuente: null };
+  // el plan en pantalla pasa a ser el que se esta ejecutando
+  plan = { ...plan, modo: resumen.modo, pasos: resumen.pasos.map(({ objetivo, si_falla, alternativa }) => ({ objetivo, si_falla, alternativa })) };
+  guardarLocal("banco.plan", plan);
+  guardarLocal("banco.ejecucion", resumen.id);
+  $("#log").replaceChildren();
+  $("#filtro-log").replaceChildren(el("option", { value: "" }, "Todos los pasos"),
+    ...plan.pasos.map((p, i) => el("option", { value: String(i) }, `${plan.modo === "cadena" ? `${i + 1}. ` : ""}${partes(p.objetivo).titulo}`)));
+  pintarTodo();
+
+  const fuente = new EventSource(`/api/ejecuciones/${resumen.id}/eventos`);
+  ejecucion.fuente = fuente;
+  fuente.onmessage = (m) => {
+    const ev = JSON.parse(m.data);
+    if (ev.n <= ejecucion.ultimo) return;      // al reconectar el servidor repite desde el principio
+    ejecucion.ultimo = ev.n;
+    recibir(ev);
+  };
+  fuente.onerror = () => {
+    if (ejecucion && ejecucion.estado !== "ejecutando") fuente.close();
+  };
+}
+
+function recibir(ev) {
+  if (ev.tipo === "inicio") {
+    ejecucion.estado = ev.ejecucion.estado;
+  } else if (ev.tipo === "paso") {
+    ejecucion.pasos[ev.paso.indice] = { ...ejecucion.pasos[ev.paso.indice], ...ev.paso };
+  } else if (ev.tipo === "intento") {
+    const p = ejecucion.pasos[ev.paso];
+    if (!p.intentos.some((i) => i.tipo === ev.intento.tipo)) p.intentos.push(ev.intento);
+  } else if (ev.tipo === "log") {
+    return anadirLog(ev.paso, ev.texto);
+  } else if (ev.tipo === "fin") {
+    ejecucion.estado = ev.estado;
+    ejecucion.duracion = ev.duracion;
+    ejecucion.fuente.close();
+  }
+  pintarTodo();
+}
+
+function pintarTodo() {
+  pintarPlan();
+  pintarResultados();
+  pintarEstadoGlobal();
+  revisarPreguntas();
+}
+
+// ---------- datos manuales: un test llamo a input() y esta en pausa ----------
+const dialogo = $("#dialogo-dato");
+let preguntaAbierta = null;          // { paso, id }
+const descartadas = new Set();       // cerradas con Esc: no se reabren solas (queda el boton "Escribir el dato")
+const clavePregunta = (p) => `${p.indice}:${p.pregunta.id}`;
+
+function revisarPreguntas() {
+  if (preguntaAbierta && !(ejecucion && ejecucion.pasos[preguntaAbierta.paso]?.pregunta?.id === preguntaAbierta.id)) {
+    preguntaAbierta = null;          // la respondieron en otra pestaña o el test termino
+    if (dialogo.open) dialogo.close();
+  }
+  if (!ejecucion || dialogo.open) return;
+  const pendiente = ejecucion.pasos.find((p) => p.pregunta && !descartadas.has(clavePregunta(p)));
+  if (pendiente) abrirDato(pendiente);
+}
+function abrirDato(p) {
+  descartadas.delete(clavePregunta(p));
+  preguntaAbierta = { paso: p.indice, id: p.pregunta.id };
+  $("#dato-mensaje").textContent = p.pregunta.mensaje;
+  $("#dato-paso").textContent = `${plan.modo === "cadena" ? `Paso ${p.indice + 1}, ` : ""}${partes(p.objetivo).titulo}. ` +
+    "El test está en pausa hasta que respondas. Si cancelas, el test falla.";
+  $("#dato-valor").value = "";
+  if (!dialogo.open) dialogo.showModal();
+  pintarIconos();
+}
+async function enviarDato(texto) {
+  const q = preguntaAbierta;
+  if (!q || !ejecucion) return;
+  preguntaAbierta = null;
+  dialogo.close();
+  try {
+    await api(`/api/ejecuciones/${ejecucion.id}/respuesta`, { method: "POST", body: JSON.stringify({ paso: q.paso, pregunta: q.id, texto }) });
+    avisar(texto === null ? "Test cancelado: no se envió el dato." : "Dato enviado al test.");
+  } catch (e) { avisar(e.message, true); }
+}
+$("#form-dato").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const valor = $("#dato-valor").value;
+  if (!valor.trim()) return $("#dato-valor").focus();
+  enviarDato(valor);
+});
+$("#dato-cancelar").addEventListener("click", () => enviarDato(null));
+dialogo.addEventListener("cancel", () => {          // Esc: cerrar sin responder; el test sigue esperando
+  if (preguntaAbierta) descartadas.add(`${preguntaAbierta.paso}:${preguntaAbierta.id}`);
+  preguntaAbierta = null;
+});
+
+function pintarEstadoGlobal() {
+  const semaforo = $("#semaforo");
+  const texto = $("#estado-global");
+  if (!ejecucion) { semaforo.dataset.estado = ""; texto.textContent = plan.pasos.length ? "Listo para ejecutar." : "Elige tests y ejecútalos."; return; }
+  if (ejecucion.pasos.some((p) => p.pregunta)) {
+    semaforo.dataset.estado = "ejecutando";
+    texto.textContent = "Un test está en pausa esperando un dato tuyo.";
+    document.title = "Banco de pruebas (necesita tu respuesta)";
+    return;
+  }
+  const total = ejecucion.pasos.length;
+  const hechos = ejecucion.pasos.filter((p) => !["pendiente", "ejecutando"].includes(p.estado)).length;
+  const fallos = ejecucion.pasos.filter((p) => p.estado === "fallo").length;
+  semaforo.dataset.estado = ejecucion.estado;
+  const mensajes = {
+    ejecutando: `Ejecutando: ${hechos} de ${total} pasos terminados.`,
+    ok: `Terminado en ${segundos(ejecucion.duracion || 0)}: todos los pasos pasaron.`,
+    fallo: `Terminado en ${segundos(ejecucion.duracion || 0)}: ${fallos} ${fallos === 1 ? "paso falló" : "pasos fallaron"}.`,
+    parada: "Ejecución parada. Los pasos pendientes no se ejecutaron.",
+    error: "El banco de pruebas tuvo un error. Revisa la salida de la ejecución.",
+  };
+  texto.textContent = mensajes[ejecucion.estado] || "";
+  document.title = ejecucion.estado === "ejecutando" ? `Banco de pruebas (ejecutando ${hechos}/${total})` : "Banco de pruebas";
+}
+
+function pintarResultados() {
+  const caja = $("#resultados");
+  if (!ejecucion) return caja.replaceChildren(el("p", { class: "sin-resultados" }, "Todavía no has ejecutado nada en esta sesión."));
+  caja.replaceChildren(...ejecucion.pasos.map((p, i) => {
+    const { titulo } = partes(p.objetivo);
+    return el("div", { class: "resultado", dataset: { estado: p.estado } },
+      el("div", { class: "cabeza" },
+        el("span", { class: "senal", "aria-hidden": "true" }),
+        el("span", { class: "nombre", title: p.objetivo }, `${plan.modo === "cadena" ? `${i + 1}. ` : ""}${titulo}`),
+        el("span", { class: "tiempo" }, ESTADOS[p.estado] + (p.duracion ? `, ${segundos(p.duracion)}` : ""))),
+      p.pregunta ? el("button", { class: "boton responder", type: "button", onclick: () => abrirDato(p) },
+        icono("keyboard"), "Escribir el dato") : null,
+      p.dashboard_vivo ? el("a", { class: "en-vivo intento", href: p.dashboard_vivo, target: "_blank", rel: "noopener" },
+        icono("activity"), "Ver dashboard en vivo") : null,
+      p.intentos.map((it) => {
+        const fallidos = it.tests.filter((t) => t.estado === "fallo" || t.estado === "error");
+        const pasados = it.tests.filter((t) => t.estado === "ok").length;
+        const k6 = esK6(it.objetivo);
+        const nombre = it.tipo === "alternativa" ? `Alternativa (${partes(it.objetivo).titulo})` : TIPO_INTENTO[it.tipo];
+        const recuento = it.aviso || (k6
+          ? `${pasados} ${pasados === 1 ? "umbral cumplido" : "umbrales cumplidos"}` + (fallidos.length ? `, ${fallidos.length} sin cumplir` : "")
+          : `${pasados} ${pasados === 1 ? "pasó" : "pasaron"}` + (fallidos.length ? `, ${fallidos.length} ${fallidos.length === 1 ? "falló" : "fallaron"}` : ""));
+        return el("div", { class: "intento" },
+          `${nombre}: `, el("span", { class: fallidos.length || !it.ok ? "falla" : "" }, recuento), ` en ${segundos(it.duracion)}. `,
+          it.reporte ? el("a", { href: it.reporte, target: "_blank", rel: "noopener" }, k6 ? "Abrir dashboard" : "Abrir reporte", icono("external-link")) : null,
+          it.metricas ? metricas(it.metricas) : null,
+          (it.fallos || []).map((f) => el("div", { class: "fallo" },
+            f.captura ? el("a", { href: f.informe, target: "_blank", rel: "noopener", "aria-label": `Abrir el informe del fallo de ${f.test}` },
+              el("img", { src: f.captura, alt: `Pantalla al fallar ${f.test}`, loading: "lazy" })) : null,
+            el("a", { href: f.informe, target: "_blank", rel: "noopener" }, icono("file-warning"), `Informe del fallo: ${f.test}`))),
+          fallidos.map((t) => el("details", {}, el("summary", {}, t.nombre), el("pre", {}, t.mensaje || "Sin mensaje de error."))));
+      }));
+  }));
+  pintarIconos();
+}
+
+const numero = (n) => (n ?? 0).toLocaleString("es-ES");
+function metricas(m) {
+  const datos = [
+    [numero(m.peticiones), "peticiones"], [numero(m.por_segundo), "por segundo"],
+    [`${numero(m.p95_ms)} ms`, "p95"], [`${numero(m.media_ms)} ms`, "media"],
+    [`${numero(m.errores_pct)} %`, "errores"],
+  ];
+  if (m.checks_pct !== null && m.checks_pct !== undefined) datos.push([`${numero(m.checks_pct)} %`, "checks"]);
+  datos.push([numero(m.usuarios_max), "usuarios máx."]);
+  return el("div", { class: "metricas" }, datos.map(([valor, etiqueta]) => el("div", {}, el("b", {}, valor), el("span", {}, etiqueta))));
+}
+
+// ---------- log ----------
+const MAX_LINEAS = 6000;
+// Lo importante en negrita (comandos, resultados, resumenes, umbrales de k6); el ruido de arranque de pytest, atenuado.
+function claseLinea(t) {
+  if (t.startsWith("$ ")) return "comando";
+  if (t.startsWith("[ESPERANDO]")) return "espera";
+  if (/^\[(CANCELADO|ERROR|FALLO)/.test(t)) return "mal fuerte";
+  if (/^\[(DATO ENVIADO|INFO|AVISO)\]/.test(t)) return "fuerte";
+  if (/^(platform |metadata: |rootdir: |configfile: |plugins: |cachedir: |collecting )/.test(t)) return "tenue";
+  const malo = /\b(FAILED|ERROR|failed|errors?)\b|^E\s|✗|AssertionError|Traceback/.test(t);
+  const bueno = !malo && /\bPASSED\b|\bpassed\b|✓/.test(t);
+  const resumen = /^=+ .+ =+$/.test(t) || /^_{3,} .+ _{3,}$/.test(t) || /^\s*█/.test(t)
+    || /\b(PASSED|FAILED|ERROR)\b/.test(t) || /^\s*[✓✗]/.test(t);
+  return [resumen ? "fuerte" : "", malo ? "mal" : bueno ? "bien" : ""].join(" ").trim();
+}
+function anadirLog(indice, texto) {
+  const log = $("#log");
+  const pegado = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+  const quien = indice === null || indice === undefined ? "banco" : (plan.modo === "cadena" ? `${indice + 1}` : partes(plan.pasos[indice]?.objetivo || "").titulo.slice(0, 18));
+  const linea = el("div", { class: `linea ${claseLinea(texto)}`, dataset: { paso: String(indice ?? "") } }, el("span", { class: "quien" }, quien), texto);
+  const filtro = $("#filtro-log").value;
+  linea.hidden = filtro !== "" && String(indice) !== filtro;
+  log.append(linea);
+  while (log.childElementCount > MAX_LINEAS) log.firstElementChild.remove();
+  if (pegado) log.scrollTop = log.scrollHeight;
+}
+$("#filtro-log").addEventListener("change", (e) => {
+  const f = e.target.value;
+  for (const l of $("#log").children) l.hidden = f !== "" && l.dataset.paso !== f;
+});
+
+// ---------- arranque ----------
+(async function () {
+  pintarPlan();
+  pintarEstadoGlobal();
+  await Promise.all([cargarArbol(), cargarCadenas(), cargarCarga()]);
+  // si la pestaña se recargo mientras corria algo, se vuelve a enganchar a esa ejecucion
+  const id = leerLocal("banco.ejecucion");
+  if (id) {
+    try { seguir(await api(`/api/ejecuciones/${id}`)); } catch { guardarLocal("banco.ejecucion", null); }
+  }
+  window.addEventListener("load", pintarIconos);
+})();
+</script>
+</body>
+</html>

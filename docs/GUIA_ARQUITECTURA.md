@@ -384,7 +384,8 @@ Cámbialo ahí. Si sale en más de un sitio, ya sabes qué mover al vocabulario 
 pip install -r requirements.txt
 playwright install
 copy .env.example .env     # y rellena los usuarios reales
-python run.py              # menú interactivo
+python run.py --ui         # banco de pruebas en el navegador (ver sección 11)
+python run.py              # menú interactivo de terminal
 python run.py tests/framework --headless    # tests del framework (no necesitan la tienda)
 ```
 
@@ -412,3 +413,171 @@ el chat del admin escribe en la ventana del cliente (`tests/customer/test_chat.p
 
 - test
 - test2
+---
+
+## 11. El banco de pruebas (la interfaz visual)
+
+```bash
+python run.py --ui
+```
+
+La terminal solo sirve para arrancarlo: se abre `http://127.0.0.1:8765` en tu navegador. Para cerrarlo, `Ctrl+C` en la terminal.
+
+### Cómo se usa, paso a paso
+
+1. **Elige tests.** En la columna de la izquierda, pulsa `+` junto a un test, un archivo o una carpeta. Cada `+` añade un **paso** al plan.
+   El árbol se lee solo: si creas un test nuevo, aparece sin reiniciar nada.
+2. **Elige cómo se ejecutan.**
+   - **En cadena**: uno detrás de otro, de arriba abajo (es la vía de tren con estaciones numeradas).
+   - **En paralelo**: todos a la vez, cada uno en su propio navegador. «A la vez» limita cuántos corren al mismo tiempo (máx. 8).
+3. **Decide el plan B de cada paso** («Si falla»):
+
+   | Opción | Qué pasa si el paso falla |
+   |---|---|
+   | Parar la cadena | Los pasos siguientes no se ejecutan. |
+   | Seguir con el siguiente | Se apunta el fallo y la cadena sigue. |
+   | Reintentar una vez | Repite el mismo test. Útil para tests inestables. |
+   | Ejecutar otro test | Corre un test alternativo (el «desvío» discontinuo). Si ese pasa, la cadena sigue como si nada. |
+
+   Si el reintento o la alternativa también fallan, la cadena se para. En paralelo, «Parar» y «Seguir» dan igual: nadie espera a nadie.
+4. **Pulsa «Ejecutar plan».** Las estaciones se iluminan como señales: ámbar mientras corre, verde si pasa,
+   verde con anillo ámbar si pasó gracias al plan B y rojo si falla. A la derecha ves cada intento, los tests que fallaron con su mensaje,
+   el enlace al reporte HTML y la salida de pytest en vivo (puedes filtrarla por paso).
+5. **Guarda el plan** con un nombre para repetirlo otro día. Se guarda en `cadenas/<nombre>.json`, así que se puede subir a git y compartir.
+
+### Cosas que conviene saber
+
+- **Cada paso es un pytest nuevo con su navegador nuevo.** Los pasos de una cadena **no comparten sesión**: si el paso 2 necesita estar
+  logueado, el propio test debe hacer `login_como(...)`. Lo que sí comparten es la tienda: lo que crea el paso 1 (un pedido, una devolución)
+  lo ve el paso 2.
+- **Los tests que piden un dato a mano** (`input()`, como el código de baja en `test_mis_datos`) funcionan igual en el banco:
+  el test se pone en pausa, se abre un diálogo con el mensaje del `input()`, escribes el código y el test sigue.
+  Si pulsas «Cancelar el test», ese `input()` falla y el test sale como fallido. Si cierras el diálogo con Esc, el test sigue
+  esperando y puedes volver a abrirlo con «Escribir el dato» en la columna de ejecución. Lo que escribes **no** aparece en la salida.
+  (Cómo funciona por dentro: `core/entrada.py`. No hay que cambiar los tests: siguen usando `input()`.)
+- La llave de acceso (`test_entrar_con_llave_acceso`) es distinta: la pide Windows, no el test, así que hay que atenderla en el navegador.
+- **Los cambios en los tests se ven al momento.** Los cambios en el propio banco (`ui/*.py`) necesitan cerrarlo y volver a abrirlo.
+- Cada ejecución guarda sus reportes y capturas en `reports/ui/<fecha-hora>/paso-N-<tipo>/` (git los ignora). Bórralos cuando quieras.
+- El banco **solo escucha en tu máquina** y rechaza peticiones que vengan de otras webs.
+
+### Dónde está cada cosa
+
+| Archivo | Qué hace |
+|---|---|
+| `ui/motor.py` | La lógica: cadena, paralelo, reintentos, alternativas, parar. No sabe nada de la web. |
+| `ui/servidor.py` | El servidor local (solo librería estándar de Python) que conecta la página con el motor. |
+| `ui/index.html` | La página. |
+| `core/entrada.py` | Lleva los `input()` de los tests al diálogo del banco (solo actúa dentro del banco). |
+| `tests/framework/test_motor.py` | Pruebas del motor y del servidor (no necesitan la tienda). |
+
+---
+
+## 12. Rendimiento de la API con k6
+
+k6 lanza **usuarios virtuales** que hacen peticiones a la API a la vez y mide cuánto tarda en responder. No abre navegadores:
+prueba el backend directamente (`http://localhost:4000/api/v1/...`).
+
+### Cómo se usa
+
+1. En el banco, columna izquierda, sección **Rendimiento de la API**: pulsa `+` junto a un script.
+2. En el paso, elige el **perfil**:
+
+   | Perfil | Qué hace | Para qué sirve |
+   |---|---|---|
+   | Humo | 1 usuario, 30 s | Comprobar que el script y la API funcionan. **Es el de por defecto.** |
+   | Carga | 20 usuarios, 2 min | El tráfico normal que esperas. |
+   | Estrés | Sube hasta 100 usuarios, 4 min 30 s | Ver dónde empieza a degradarse. |
+   | Pico | De 5 a 200 usuarios de golpe, 1 min | Una oferta o un enlace viral. |
+
+3. Pulsa **Ejecutar plan**. Mientras corre, el paso muestra **Ver dashboard en vivo**: gráficas en directo de peticiones por segundo,
+   tiempos de respuesta, errores y usuarios. Al terminar verás las cifras clave (peticiones, por segundo, p95, media, errores, checks,
+   usuarios máximos) y **Abrir dashboard**: el mismo dashboard guardado como HTML para consultarlo después.
+
+Se puede mezclar con los tests de pytest en el mismo plan, con cadena, paralelo y plan B:
+
+```
+1. (pytest) El cliente compra un producto                  <- prepara datos
+2. (k6)     catalogo.js con perfil Carga                    <- mide rendimiento
+3. (pytest) El cliente sigue pudiendo comprar               <- comprueba que nada se rompió bajo carga
+```
+
+### Cómo decide si pasa o falla: los umbrales
+
+Cada script tiene **umbrales** (en `carga/lib/perfiles.js` los generales). Si alguno no se cumple, el paso sale **Falló** y salta su plan B:
+
+- Menos de un 1 % de peticiones con error.
+- El 95 % de las peticiones (p95) responde en menos de 800 ms.
+- Más del 99 % de los `check()` del script se cumplen.
+- En `catalogo.js`, además, la ficha de producto con p95 por debajo de 600 ms.
+
+> **p95** = el tiempo por debajo del cual responden 95 de cada 100 peticiones. Es mejor medida que la media porque no esconde a los
+> clientes que esperan mucho.
+
+### Un seguro contra sustos
+
+- Los perfiles **Carga, Estrés y Pico solo se permiten contra una API local** (`API_URL` en el `.env`). Si apuntas a otro servidor,
+  el banco lo rechaza salvo que pongas `PERMITIR_CARGA_REMOTA=1` en el `.env` a propósito.
+- Antes de lanzarlos, el banco pide confirmación.
+- **Ojo:** aunque la API sea local, **tu base de datos está en Neon y tu Redis en Redis Cloud**. Una prueba de estrés también les llega a
+  ellos (y puede gastar la cuota de un plan gratuito). Además, los tiempos que veas incluirán el viaje de red hasta esos servicios.
+  Para medir de verdad tu código, lo ideal es levantar Postgres y Redis en local (el `docker-compose.yml` del backend ya trae Redis).
+- El login **no** se estresa: tiene un límite de 5 intentos por minuto (por diseño) y las peticiones autenticadas exigen firma DPoP.
+
+### Crear un script nuevo (receta)
+
+1. Crea `carga/mi_flujo.js`. La **primera línea** es un comentario `// ...` con lo que hace (es la descripción que muestra el banco).
+2. Copia la estructura de `carga/catalogo.js`:
+   ```js
+   // Lo que hace este flujo, en una frase.
+   import http from 'k6/http';
+   import { check, sleep } from 'k6';
+   import { API, opciones } from './lib/perfiles.js';
+
+   export const options = opciones();          // perfiles y umbrales comunes
+
+   export default function () {
+     const r = http.get(`${API}/products`, { tags: { name: 'productos-lista' } });   // el `name` agrupa en el dashboard
+     check(r, { 'responde 200': (res) => res.status === 200 });
+     sleep(1);                                   // el usuario "piensa" entre clics
+   }
+   ```
+3. Aparece solo en el banco (no hay que reiniciar).
+
+Los archivos de `carga/lib/` son ayudas compartidas y no aparecen como pruebas.
+
+### Lo que queda para más adelante
+
+- **Flujos autenticados** (carrito, pedidos): hay que firmar cada petición con DPoP desde k6 y tener varios usuarios de prueba,
+  porque el límite es de 300 peticiones por minuto por usuario.
+- **Histórico de rendimiento**: hoy cada ejecución guarda su dashboard; para ver la evolución en el tiempo (¿esta semana va más lento?)
+  el paso natural es enviar las métricas a Grafana con `k6 run --out` (InfluxDB o Prometheus).
+
+---
+
+## 13. Informes de fallos (capturas y todo el detalle)
+
+Cada vez que un test **falla**, se guarda una carpeta en `reports/fallos/`, como si fuera un log:
+
+```
+reports/fallos/test_login_exito-chromium_2026-12-05_12-51-51_paso-2/
+    informe.html     <- ábrelo: el error, las capturas, la URL, la consola y la red, y la traza
+    captura-1.png    <- captura de página completa de la ventana del test
+    captura-2.png    <- y de cada ventana más que hubiera abierta (p. ej. el admin en test_chat)
+    pagina-1.html    <- el HTML de esa ventana en el momento del fallo (para revisar selectores)
+    error.txt        <- la traza completa de Python
+    informe.json     <- lo mismo en datos
+```
+
+- **Nombre:** `<test>_<fecha>_<hora>_<paso>`. `<paso>` es el número de paso del banco de pruebas, o `terminal` si lo lanzaste
+  desde `python run.py`. Funciona igual en los dos sitios.
+- **Las capturas se hacen justo al fallar**, antes de cerrar el navegador: muestran la pantalla tal y como estaba.
+- **Consola y red:** mientras corre cada test se apuntan los errores de la consola del navegador y las peticiones que fallan o
+  responden con 4xx/5xx. Muchas veces explican el fallo (por ejemplo, un 500 de la API).
+- **En el banco**, bajo cada test fallido verás la miniatura de la captura y el enlace **Informe del fallo**. En la salida aparece una
+  línea `[FALLO] Informe guardado en ...` con la ruta.
+- La primera captura también se mete dentro del reporte HTML de pytest (`--html`).
+- Los tests que pasan no dejan carpeta. `reports/fallos/` está ignorado en git: bórralo cuando quieras limpiar.
+- Si algo falla al guardar el informe, se avisa con `[AVISO]` en la salida, pero el test nunca se rompe por ello.
+
+Dónde está: `core/informe_fallo.py` (genera la carpeta) y `conftest.py` (lo llama cuando un test falla).
+
