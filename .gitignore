@@ -4,3 +4,5 @@ __pycache__/
 reports/*.html
 .env
 .venv/
+reports/ui/
+reports/fallos/
