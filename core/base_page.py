@@ -65,7 +65,7 @@ class BasePage:
         """
         # locator = self.page.get_by_role("button", name=re.compile(re.escape(button_text), re.IGNORECASE))
         # locator.click()
-        self.page.get_by_role("button", name=button_text).click()
+        self.page.get_by_role("button", name=button_text).first.click()
 
     def click_link(self, texto: str) -> None:
         self.page.click(f"a:has-text('{texto}')")

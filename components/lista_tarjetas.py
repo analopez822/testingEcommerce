@@ -1,6 +1,6 @@
 from playwright.sync_api import Page, Locator
 
-# Mis pedidos, Devoluciones y los mensajes del chat usan la misma lista; Direcciones usa una rejilla
+# Mis pedidos, Devoluciones y los mensajes del chat usan la misma lista; Direcciones usa una rejilla   Consultas??
 SELECTOR_LISTA = "ul[class='flex flex-col gap-3'] > li"
 SELECTOR_REJILLA = "ul[class='grid gap-4 md:grid-cols-2'] > li"
 

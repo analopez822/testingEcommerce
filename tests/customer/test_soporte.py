@@ -6,7 +6,6 @@ from pages.aplicacion import Aplicacion
 from components.ag_grid import *
 
 
-
 class TestSoportePage:
     """Suite de pruebas para la pagina Soporte."""
 

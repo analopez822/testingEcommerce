@@ -6,7 +6,7 @@ from core.vocabulario import Boton, Panel
 
 
 class DireccionesSeccion(BasePage):
-    """Mi cuenta > Direcciones: lista de direcciones guardadas, borrar y editar."""
+    """ Mi cuenta > Direcciones: lista de direcciones guardadas, borrar y editar."""
 
     def __init__(self, page: Page):
         super().__init__(page)
@@ -26,7 +26,7 @@ class DireccionesSeccion(BasePage):
         self.lista.describir("direcciones", "Direccion")
 
     def eliminar(self, indice: int) -> None:
-        """Borra la direccion que ocupa la posicion `indice` (0 = primera) y comprueba que desaparece."""
+        """ Borra la direccion que ocupa la posicion `indice` (0 = primera) y comprueba que desaparece."""
         direccion = self.lista.items.nth(indice)
         self.buscar_por_texto(Boton.ELIMINAR).nth(indice).click()
         self.debe_ver(self._dialogo_eliminar)

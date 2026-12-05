@@ -7,8 +7,9 @@ from pages.shared.cuenta.datos import DatosSeccion
 from pages.shared.cuenta.devoluciones import DevolucionesSeccion
 from pages.shared.cuenta.direcciones import DireccionesSeccion
 from pages.shared.cuenta.pedidos import PedidosSeccion
-from pages.shared.cuenta.soporte import SoporteSeccion
 from pages.shared.cuenta.tickets import TicketsSeccion
+from pages.shared.cuenta.soporte import SoporteSeccion
+from pages.shared.cuenta.seguridad import SeguridadSeccion
 
 
 class MiCuentaPage(BasePage):
@@ -21,18 +22,20 @@ class MiCuentaPage(BasePage):
         app.mi_cuenta.direcciones    -> Direcciones
         app.mi_cuenta.devoluciones   -> Devoluciones (cliente y superadmin)
         app.mi_cuenta.soporte        -> Soporte (cliente)
+        app.mi_cuenta.seguridad       -> Seguridad (cliente)
         app.mi_cuenta.tickets        -> Tickets (superadmin)
         app.mi_cuenta.chat           -> Chat con la tienda
     """
 
     def __init__(self, page: Page):
-        super().__init__(page)
+        super().__init__(page)   # these are NOT locators/variables, but other pages under this one.
         self.datos = DatosSeccion(page)
         self.pedidos = PedidosSeccion(page)
         self.direcciones = DireccionesSeccion(page)
         self.devoluciones = DevolucionesSeccion(page)
+        self.seguridad = SeguridadSeccion(page)
         self.soporte = SoporteSeccion(page)
-        self.tickets = TicketsSeccion(page)
+        self.tickets = TicketsSeccion(page)    # superadmin
         self.chat = ChatDialogo(page)
 
 

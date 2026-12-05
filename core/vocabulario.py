@@ -11,6 +11,7 @@ class Campo:
     """Selectores CSS de campos de formulario que se repiten."""
     EMAIL = "input[name='email']"
     PASSWORD = "input[name='password']"
+    CURRENT_PASSWORD = "input[name='currentPassword']"
     NEW_PASSWORD = "input[name='newPassword']"
     CONFIRM_NEW_PASSWORD = "input[name='confirmPassword']"
     TELEFONO = "input[name='phone']"
@@ -35,21 +36,20 @@ class Boton:
     VOLVER_A_INICIAR_SESION = "Volver a iniciar sesión"
     NUEVA_CONSULTA = "Nueva consulta"
     ACTUALIZAR_CONTRASENIA = "Actualizar contraseña"
-    ACTIVAR_DOBLE_FACTOR = "Activar doble factor"
-    DESACTIVAR_DOBLE_FACTOR = "Desactivar doble factor"
-    ANADIR_LLAVE_ACCESO = "Añadir llave de acceso"
-    CERRAR_DEMAS_SESIONES = "Cerrar las demás sesiones"
+    DESACTIVAR = "Desactivar"
     REVOCAR = "Revocar"
-
+    VERIFICAR = "Verificar"
+    CREAR = "Crear"
 
 
 class Mensaje:
     """Mensajes (toasts / avisos) que se repiten."""
     DEMASIADOS_INTENTOS = "Demasiados intentos. Inténtalo más tarde."
+    CONTRASENIA_ACTUALIZADA = "Contraseña actualizada"
 
 
 class Panel:
-    """Enlaces del panel izquierdo de 'Mi cuenta' (y de Administracion para Chat y Devoluciones)."""
+    """Enlaces del panel izquierdo de 'Mi cuenta' (y de Administracion para Chat y Devoluciones). Usuario & superadmin."""
     MIS_DATOS = "Mis datos"
     MIS_PEDIDOS = "Mis pedidos"
     DIRECCIONES = "Direcciones"
@@ -60,8 +60,8 @@ class Panel:
     JUEGA_Y_GANA = "Juega y gana"
     SEGURIDAD = "Seguridad"
     SOPORTE = "Soporte"
-    TICKETS =  "Tickets"
 
     # orden en el que aparecen en pantalla, sin Chat (que tiene su propio componente)
     CUENTA_CLIENTE = (MIS_DATOS, MIS_PEDIDOS, DIRECCIONES, METODOS_PAGO, DEVOLUCIONES,
-                      SUSCRIPCION, JUEGA_Y_GANA, SEGURIDAD, SOPORTE, TICKETS)
+                      SUSCRIPCION, JUEGA_Y_GANA, SEGURIDAD, SOPORTE)
+
