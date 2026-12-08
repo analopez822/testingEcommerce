@@ -13,7 +13,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 
 def _cargar_env(ruta: Path = RAIZ / ".env") -> None:
-    """Lee lineas CLAVE=VALOR del .env sin pisar variables que ya existan en el entorno."""
+    """ Lee lineas CLAVE=VALOR del .env sin pisar variables que ya existan en el entorno."""
     if not ruta.exists():
         return
     for linea in ruta.read_text(encoding="utf-8").splitlines():
