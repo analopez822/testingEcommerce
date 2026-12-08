@@ -181,11 +181,11 @@ def seleccionar_funcion(archivo: ArchivoPrueba) -> Optional[str]:
         print("[ERROR] Opción no válida.")
 
 
-def construir_argumentos(objetivos: List[str], args: argparse.Namespace) -> List[str]:
+def construir_argumentos(objetivos: List[str], args: argparse.Namespace, reporte: Path = REPORTE_HTML) -> List[str]:
     argumentos_pytest = [
         *objetivos,
         "-v", "-s",
-        f"--html={REPORTE_HTML.relative_to(RAIZ).as_posix()}", "--self-contained-html",
+        f"--html={reporte.relative_to(RAIZ).as_posix()}", "--self-contained-html",
         "--screenshot=only-on-failure",
     ]
     if not args.headless:
@@ -213,16 +213,24 @@ def ejecutar_pytest(objetivos: List[str], args: argparse.Namespace, debug: bool)
         return 130
 
 
+def resolver_objetivo(objetivo: str) -> Optional[str]:
+    """Normaliza una carpeta, archivo o nodeid de `tests/`. Devuelve None si no existe o queda fuera de `tests/`."""
+    ruta_texto, separador, nodo = objetivo.partition("::")
+    ruta = (RAIZ / ruta_texto).resolve()
+    if not ruta.exists() or DIRECTORIO_TESTS not in (ruta, *ruta.parents):
+        return None
+    return f"{ruta_relativa(ruta)}{separador}{nodo}"
+
+
 def validar_objetivos(objetivos: List[str]) -> List[str]:
     """Para uso no interactivo: acepta rutas (carpeta, archivo o nodeid) y comprueba que existan."""
     validos = []
     for objetivo in objetivos:
-        ruta_texto, separador, nodo = objetivo.partition("::")
-        ruta = (RAIZ / ruta_texto).resolve()
-        if not ruta.exists() or DIRECTORIO_TESTS not in (ruta, *ruta.parents):
+        resuelto = resolver_objetivo(objetivo)
+        if resuelto is None:
             print(f"[ERROR] '{objetivo}' no existe dentro de '{DIRECTORIO_TESTS.name}/'.")
             sys.exit(2)
-        validos.append(f"{ruta_relativa(ruta)}{separador}{nodo}")
+        validos.append(resuelto)
     return validos
 
 
@@ -256,12 +264,20 @@ def leer_argumentos() -> argparse.Namespace:
     parser.add_argument("--slowmo", type=int, default=700, help="Ralentización en ms entre acciones (solo con navegador visible).")
     parser.add_argument("--browser", choices=["chromium", "firefox", "webkit"], help="Navegador (por defecto el de pytest-playwright).")
     parser.add_argument("--debug", action="store_true", help="Activar DEBUG_PAUSA (page.pause) en modo no interactivo.")
+    parser.add_argument("--ui", action="store_true", help="Abrir el banco de pruebas en el navegador en vez del menú de terminal.")
+    parser.add_argument("--puerto", type=int, default=8765, help="Puerto local del banco de pruebas (con --ui).")
+    parser.add_argument("--no-abrir", action="store_true", help="Con --ui: no abrir el navegador automáticamente.")
     return parser.parse_args()
 
 
 if __name__ == "__main__":
     os.chdir(RAIZ)   # rutas relativas (reports/, test-results/) iguales sin importar desde dónde se lance
     opciones = leer_argumentos()
+
+    if opciones.ui:
+        from ui.servidor import arrancar
+        arrancar(opciones.puerto, abrir_navegador=not opciones.no_abrir)
+        sys.exit(0)
 
     if opciones.objetivos:
         sys.exit(ejecutar_pytest(validar_objetivos(opciones.objetivos), opciones, opciones.debug))
