@@ -46,6 +46,7 @@ class Usuario:
 ROLES = ("customer", "admin", "superadmin")
 
 BASE_URL: str = os.environ.get("BASE_URL", "http://localhost:5173/")
+API_URL: str = os.environ.get("API_URL", "http://localhost:4000")     # backend, para las pruebas de carga (k6)
 CONTRASENIA_INCORRECTA: str = "Incorrecta"
 
 
