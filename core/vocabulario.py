@@ -20,6 +20,10 @@ class Campo:
     ASUNTO = "input[name='subject']"            # nueva consulta
     CUENTANOS = "textarea[name='body']"
     ESCRIBE_TU_RESPUESTA = "textarea[placeholder='Escribe tu respuesta']"
+    NOMBRE = "input[name='Name']"
+    CUOTA = "input[name='price']"
+    DESCRIPCION = "input[name='description']"
+
 
 
 class Boton:
@@ -40,6 +44,8 @@ class Boton:
     REVOCAR = "Revocar"
     VERIFICAR = "Verificar"
     CREAR = "Crear"
+    CHECK_BOX = "checkbox"  # button role
+    GUARDAR = "Guardar"
 
 
 class Mensaje:
